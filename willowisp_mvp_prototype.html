@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>WILLOWISP — MVP Prototype v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════ TOKENS ═══════════════════ */
+:root{
+  --bg:#080d16;--surf:#0f1623;--elev:#1a2236;--bdr:#1e2d45;--bdr2:#263550;
+  --txt:#e8edf5;--muted:#5a7090;--soft:#8ba0bc;
+  --acc:#00d4ff;--acc-dim:#003d4d;
+  --green:#22c55e;--gbg:#041a0f;--gbdr:#14532d;
+  --amber:#f59e0b;--abg:#1a0f00;--abdr:#854f0b;
+  --red:#ef4444;--rbg:#1a0808;--rbdr:#7f1d1d;
+  --purple:#a78bfa;--pbg:#1a0f2e;
+  --r:10px;--rsm:6px;--nav:52px;
+  --mono:'IBM Plex Mono',monospace;--sans:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--txt);min-height:100vh;font-size:14px;}
+
+/* ═══ MOBILE FRAME ═══ */
+body.mobile-mode{background:#1a2236;display:flex;flex-direction:column;align-items:center;padding-top:1rem;}
+body.mobile-mode .mobile-chrome{
+  width:375px;border-radius:36px;overflow:hidden;
+  box-shadow:0 0 0 10px #0a0f1a,0 0 0 12px #1e2d45,0 30px 80px rgba(0,0,0,.8);
+  background:var(--bg);position:relative;
+}
+body.mobile-mode .mobile-chrome::before{
+  content:'';position:absolute;top:10px;left:50%;transform:translateX(-50%);
+  width:100px;height:4px;border-radius:2px;background:#1e2d45;z-index:999;
+}
+body.mobile-mode .mobile-chrome .nav{padding:0 .85rem;height:44px;}
+body.mobile-mode .mobile-chrome .nav-wordmark{font-size:.75rem;}
+body.mobile-mode .mobile-chrome .nav-links{display:none;}
+body.mobile-mode .mobile-chrome .nav-farm{display:none;}
+body.mobile-mode .mobile-chrome .mobile-nav-bottom{display:flex !important;}
+body.mobile-mode .mobile-chrome .main{padding:1rem .85rem;max-height:700px;overflow-y:auto;}
+body.mobile-mode .mobile-chrome .houses-grid{grid-template-columns:1fr 1fr;}
+body.mobile-mode .mobile-chrome .bottom-grid{grid-template-columns:1fr;}
+body.mobile-mode .mobile-chrome .hero-meta{grid-template-columns:1fr 1fr;}
+body.mobile-mode .mobile-chrome .fans-grid{grid-template-columns:repeat(5,1fr);}
+body.mobile-mode .mobile-chrome .alert-detail-grid{grid-template-columns:1fr 1fr;}
+body.mobile-mode .mobile-chrome .form-row{grid-template-columns:1fr;}
+body.mobile-mode .mobile-chrome .proto-nav{display:none;}
+body.mobile-mode .mobile-chrome .screen-pill{display:none;}
+body.mobile-mode .mobile-mode-label{
+  color:var(--soft);font-size:.7rem;font-family:var(--mono);
+  margin-top:.75rem;text-align:center;
+}
+body:not(.mobile-mode) .mobile-chrome{display:contents;}
+body:not(.mobile-mode) .mobile-nav-bottom{display:none !important;}
+
+/* ═══ NAV ═══ */
+.nav{position:sticky;top:0;z-index:200;height:var(--nav);display:flex;align-items:center;gap:0;background:var(--surf);border-bottom:1px solid var(--bdr);padding:0 1.25rem;}
+.nav-brand{display:flex;align-items:center;gap:.5rem;margin-right:1.25rem;flex-shrink:0;}
+.nav-logo{width:26px;height:26px;}
+.nav-wordmark{font-family:var(--mono);font-weight:600;font-size:.82rem;letter-spacing:.12em;color:var(--txt);}
+.nav-links{display:flex;gap:2px;flex:1;}
+.nav-link{display:flex;align-items:center;gap:.35rem;padding:.3rem .8rem;border-radius:var(--rsm);font-size:.78rem;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;border:none;background:none;font-family:var(--sans);}
+.nav-link:hover{color:var(--txt);background:var(--elev);}
+.nav-link.active{color:var(--acc);background:var(--acc-dim);}
+.nav-link svg{width:13px;height:13px;flex-shrink:0;}
+.nav-right{display:flex;align-items:center;gap:.5rem;margin-left:auto;}
+.bell-btn{position:relative;width:32px;height:32px;border-radius:var(--rsm);display:flex;align-items:center;justify-content:center;background:none;border:none;color:var(--muted);cursor:pointer;transition:all .15s;}
+.bell-btn:hover{background:var(--elev);color:var(--acc);}
+.bell-badge{position:absolute;top:3px;right:3px;width:14px;height:14px;border-radius:50%;background:var(--red);color:#fff;font-size:.58rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.nav-farm-name{font-size:.72rem;color:var(--soft);}
+.nav-logout{padding:.25rem .6rem;border:1px solid var(--bdr2);border-radius:var(--rsm);background:none;color:var(--muted);font-size:.7rem;cursor:pointer;font-family:var(--sans);}
+
+/* Mobile toggle */
+.mobile-toggle{display:flex;align-items:center;gap:.4rem;padding:.2rem .55rem;border:1px solid var(--bdr2);border-radius:9999px;background:none;color:var(--muted);font-size:.68rem;cursor:pointer;font-family:var(--sans);transition:all .15s;}
+.mobile-toggle:hover,.mobile-toggle.on{border-color:var(--acc);color:var(--acc);background:var(--acc-dim);}
+.mobile-toggle svg{width:12px;height:12px;}
+
+/* Mobile bottom nav */
+.mobile-nav-bottom{
+  display:none;position:sticky;bottom:0;z-index:200;
+  background:var(--surf);border-top:1px solid var(--bdr);
+  padding:.5rem .5rem calc(.5rem + env(safe-area-inset-bottom));
+  display:none;gap:0;justify-content:space-around;
+}
+.mob-nav-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.35rem .5rem;border:none;background:none;color:var(--muted);font-size:.55rem;font-weight:600;cursor:pointer;border-radius:var(--rsm);font-family:var(--sans);transition:all .15s;flex:1;}
+.mob-nav-btn svg{width:18px;height:18px;}
+.mob-nav-btn.active{color:var(--acc);}
+
+/* ═══ LAYOUT ═══ */
+.proto-nav{display:flex;gap:.35rem;flex-wrap:wrap;background:var(--elev);border-bottom:1px solid var(--bdr);padding:.55rem 1.25rem;align-items:center;}
+.proto-lbl{font-size:.62rem;color:var(--muted);margin-right:.2rem;}
+.proto-btn{padding:.22rem .6rem;border-radius:9999px;font-size:.65rem;font-weight:600;border:1px solid var(--bdr2);background:none;color:var(--muted);cursor:pointer;font-family:var(--sans);transition:all .15s;}
+.proto-btn.active{background:var(--acc-dim);border-color:var(--acc);color:var(--acc);}
+.screen{display:none;}.screen.active{display:block;}
+.main{padding:1.4rem 1.5rem;max-width:1100px;margin:0 auto;}
+.screen-pill{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--elev);border:1px solid var(--bdr2);border-radius:9999px;padding:.28rem .9rem;font-size:.65rem;color:var(--soft);z-index:999;font-family:var(--mono);pointer-events:none;}
+
+/* ═══ SHARED ═══ */
+.page-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.4rem;gap:1rem;flex-wrap:wrap;}
+.page-hdr-l h2{font-size:1.25rem;font-weight:700;}
+.page-hdr-l p{font-size:.75rem;color:var(--soft);margin-top:.15rem;}
+.live-pill{display:flex;align-items:center;gap:.35rem;padding:.22rem .65rem;border-radius:9999px;background:var(--gbg);border:1px solid var(--gbdr);color:var(--green);font-size:.68rem;font-weight:600;flex-shrink:0;margin-top:.15rem;}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.badge{display:inline-flex;align-items:center;gap:.25rem;padding:.16rem .5rem;border-radius:9999px;font-size:.62rem;font-weight:700;white-space:nowrap;}
+.b-safe{background:var(--gbg);color:var(--green);border:1px solid var(--gbdr);}
+.b-warn{background:var(--abg);color:var(--amber);border:1px solid var(--abdr);}
+.b-danger{background:var(--rbg);color:#fca5a5;border:1px solid var(--rbdr);}
+.b-empty{background:var(--elev);color:var(--muted);border:1px solid var(--bdr);}
+.b-ok{background:var(--gbg);color:var(--green);border:1px solid var(--gbdr);}
+.b-info{background:var(--acc-dim);color:var(--acc);border:1px solid var(--acc);}
+.b-purple{background:var(--pbg);color:var(--purple);border:1px solid #4c1d95;}
+
+.btn{display:inline-flex;align-items:center;gap:.35rem;padding:.42rem .95rem;border-radius:var(--rsm);font-size:.78rem;font-weight:600;cursor:pointer;border:1px solid transparent;transition:all .15s;font-family:var(--sans);}
+.btn-primary{background:var(--acc);color:#000;}
+.btn-primary:hover{opacity:.88;}
+.btn-ghost{background:none;color:var(--muted);border-color:var(--bdr2);}
+.btn-ghost:hover{color:var(--acc);border-color:var(--acc);background:var(--acc-dim);}
+.btn-danger{background:var(--rbg);color:#fca5a5;border-color:var(--rbdr);}
+.btn-success{background:var(--gbg);color:var(--green);border-color:var(--gbdr);}
+.btn-ai{background:var(--pbg);color:var(--purple);border-color:#4c1d95;}
+.btn-ai:hover{background:#2d1a4e;color:var(--purple);}
+.btn-sm{padding:.26rem .6rem;font-size:.7rem;}
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.2rem;}
+.card-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.8rem;}
+.divider{height:1px;background:var(--bdr);margin:.85rem 0;}
+
+/* ═══ ACTION REQUIRED ROWS ═══ */
+.action-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--abg);border:1px solid var(--abdr);border-radius:var(--rsm);
+  padding:.55rem .85rem;margin-bottom:.35rem;cursor:pointer;transition:all .15s;
+}
+.action-row:hover{border-color:var(--amber);filter:brightness(1.1);}
+.action-row-left{display:flex;flex-direction:column;gap:.12rem;}
+.action-house{font-size:.78rem;font-weight:700;color:var(--amber);}
+.action-type{font-size:.62rem;color:var(--muted);}
+.action-row-right{display:flex;align-items:center;gap:.5rem;}
+.action-days{font-size:.62rem;color:var(--amber);font-family:var(--mono);}
+
+/* ═══ SCREEN 1 — DASHBOARD ═══ */
+.alert-banner{display:flex;align-items:center;gap:.8rem;background:var(--rbg);border:1px solid var(--rbdr);border-radius:var(--r);padding:.8rem 1rem;margin-bottom:1.2rem;}
+.ab-body{flex:1;}
+.ab-body strong{font-size:.85rem;color:#fca5a5;display:block;}
+.ab-body span{font-size:.7rem;color:var(--muted);margin-top:.1rem;display:block;}
+
+.houses-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin-bottom:1.25rem;}
+.house-card{background:var(--surf);border:2px solid var(--bdr);border-radius:var(--r);padding:.9rem 1rem;cursor:pointer;transition:all .15s;}
+.house-card:hover{transform:translateY(-1px);}
+.house-card.safe{border-color:var(--gbdr);}
+.house-card.warn{border-color:var(--abdr);background:var(--abg);}
+.house-card.danger{border-color:var(--rbdr);background:var(--rbg);}
+.hc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;}
+.hc-name{font-size:.76rem;font-weight:700;}
+.hc-ppm{font-size:2.4rem;font-weight:800;letter-spacing:-.04em;line-height:1;}
+.hc-ppm.safe{color:var(--green);}
+.hc-ppm.warn{color:var(--amber);}
+.hc-ppm.danger{color:var(--red);}
+.hc-ppm.empty{color:var(--muted);font-size:1.6rem;}
+.hc-unit{font-size:.62rem;color:var(--muted);margin-bottom:.55rem;}
+.hc-div{height:1px;background:var(--bdr);margin:.5rem 0;}
+.hc-meta{display:flex;flex-direction:column;gap:.28rem;}
+.hc-row{display:flex;align-items:center;justify-content:space-between;font-size:.64rem;}
+.hc-lbl{color:var(--muted);}
+.hc-val{font-weight:600;}
+.hc-val.ok{color:var(--green);}
+.hc-val.warn{color:var(--amber);}
+.hc-val.off{color:var(--red);}
+.hc-val.due{color:var(--amber);}
+.fan-row{display:flex;gap:2px;flex-wrap:wrap;max-width:72px;}
+.fd{width:5px;height:5px;border-radius:50%;}
+.fd.on{background:var(--green);}
+.fd.off{background:var(--red);}
+/* litter due badge on card */
+.litter-due{display:flex;align-items:center;gap:.25rem;font-size:.6rem;color:var(--amber);font-weight:600;}
+.litter-due-dot{width:5px;height:5px;border-radius:50%;background:var(--amber);}
+
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem;}
+
+/* manual log */
+.log-row{display:flex;align-items:center;gap:.5rem;margin-bottom:.55rem;}
+.log-lbl{font-size:.65rem;color:var(--soft);width:50px;flex-shrink:0;}
+.fs,.fi{flex:1;background:var(--elev);border:1px solid var(--bdr2);border-radius:var(--rsm);color:var(--txt);padding:.3rem .55rem;font-size:.76rem;font-family:var(--sans);}
+.fs:focus,.fi:focus{outline:none;border-color:var(--acc);}
+.litter-btns{display:flex;gap:.25rem;flex:1;}
+.lb{flex:1;padding:.28rem .3rem;border-radius:var(--rsm);border:1px solid var(--bdr);background:var(--elev);color:var(--muted);font-size:.65rem;cursor:pointer;text-align:center;font-family:var(--sans);transition:all .15s;}
+.lb.s-dry{border-color:var(--green);background:var(--gbg);color:var(--green);}
+.lb.s-mod{border-color:var(--amber);background:var(--abg);color:var(--amber);}
+.lb.s-wet{border-color:var(--red);background:var(--rbg);color:#fca5a5;}
+.log-save{width:100%;background:var(--acc);color:#000;border:none;border-radius:var(--rsm);padding:.38rem;font-size:.76rem;font-weight:700;cursor:pointer;font-family:var(--sans);margin-top:.25rem;}
+.log-ok{display:none;text-align:center;padding:.4rem;font-size:.72rem;color:var(--green);}
+
+/* litter status per-house table */
+.litter-status-table{width:100%;border-collapse:collapse;font-size:.72rem;margin-top:.5rem;}
+.litter-status-table th{font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.3rem .5rem;text-align:left;border-bottom:1px solid var(--bdr);}
+.litter-status-table td{padding:.4rem .5rem;border-bottom:1px solid var(--bdr);}
+.litter-status-table tr:last-child td{border-bottom:none;}
+
+/* deadlines */
+.dl-list{display:flex;flex-direction:column;gap:.4rem;}
+.dl-item{display:flex;align-items:center;gap:.65rem;padding:.45rem .6rem;border-radius:var(--rsm);background:var(--elev);}
+.dl-days{font-size:1rem;font-weight:800;min-width:30px;text-align:center;font-family:var(--mono);}
+.dl-days.urgent{color:var(--red);}
+.dl-days.soon{color:var(--amber);}
+.dl-days.ok{color:var(--green);}
+.dl-info{flex:1;}
+.dl-info strong{font-size:.73rem;display:block;}
+.dl-info span{font-size:.62rem;color:var(--muted);}
+/* AER generate button */
+.aer-btn{display:flex;align-items:center;gap:.3rem;padding:.2rem .5rem;border:1px solid #4c1d95;border-radius:var(--rsm);background:var(--pbg);color:var(--purple);font-size:.62rem;font-weight:600;cursor:pointer;font-family:var(--sans);flex-shrink:0;transition:all .15s;}
+.aer-btn:hover{background:#2d1a4e;}
+.aer-btn svg{width:11px;height:11px;}
+
+/* ═══ SCREEN 2 — HOUSE DETAIL ═══ */
+.breadcrumb{font-size:.7rem;color:var(--muted);margin-bottom:.3rem;cursor:pointer;}
+.breadcrumb:hover{color:var(--acc);}
+.house-hero{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1.1rem 1.35rem;margin-bottom:1.1rem;display:flex;align-items:center;gap:2rem;flex-wrap:wrap;}
+.hero-ppm{font-size:3.8rem;font-weight:800;letter-spacing:-.05em;line-height:1;}
+.hero-ppm.safe{color:var(--green);}
+.hero-ppm.warn{color:var(--amber);}
+.hero-unit{font-size:.75rem;color:var(--muted);margin-top:.1rem;}
+.hero-trend{font-size:.67rem;color:var(--amber);margin-top:.2rem;}
+.hero-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;flex:1;min-width:220px;}
+.hm-item{display:flex;flex-direction:column;gap:.2rem;}
+.hm-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);}
+.hm-val{font-size:1.1rem;font-weight:700;}
+.hm-val.ok{color:var(--green);}
+.hm-val.warn{color:var(--amber);}
+.hm-sub{font-size:.62rem;color:var(--muted);}
+
+.fans-section{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.2rem;margin-bottom:1.1rem;}
+.fans-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;margin-top:.65rem;}
+.fan-card{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.55rem .35rem;border-radius:var(--rsm);border:1px solid var(--bdr);background:var(--elev);font-size:.58rem;color:var(--muted);}
+.fan-card.on{border-color:var(--gbdr);background:var(--gbg);}
+.fan-card.off{border-color:var(--rbdr);background:var(--rbg);}
+.fan-icon{font-size:1rem;}
+.fan-nm{font-family:var(--mono);font-size:.56rem;}
+.fan-st{font-size:.58rem;font-weight:700;}
+.fan-card.on .fan-st{color:var(--green);}
+.fan-card.off .fan-st{color:var(--red);}
+
+.trend-section{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.2rem;}
+.trend-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem;flex-wrap:wrap;gap:.5rem;}
+.range-tabs{display:flex;gap:2px;background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rsm);padding:3px;}
+.rt{padding:.22rem .7rem;border-radius:calc(var(--rsm) - 2px);border:none;background:none;color:var(--muted);font-size:.7rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--sans);}
+.rt.active{background:var(--acc-dim);color:var(--acc);}
+.chart-wrap{height:160px;border-radius:var(--rsm);background:var(--elev);display:flex;align-items:flex-end;overflow:hidden;gap:1px;padding:0 4px;position:relative;}
+
+/* ═══ SCREEN 3 — ALERTS ═══ */
+.alert-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:.65rem;overflow:hidden;}
+.alert-card.ac-active{border-color:var(--rbdr);}
+.alert-card.ac-ack{border-color:var(--abdr);}
+.alert-card.ac-res{opacity:.65;}
+.ac-hdr{display:flex;align-items:center;gap:.75rem;padding:.8rem 1rem;border-bottom:1px solid var(--bdr);flex-wrap:wrap;}
+.ac-sev{width:4px;align-self:stretch;border-radius:2px;flex-shrink:0;}
+.ac-sev.h{background:var(--red);}
+.ac-sev.m{background:var(--amber);}
+.ac-sev.r{background:var(--green);}
+.ac-body{flex:1;min-width:0;}
+.ac-title{font-size:.85rem;font-weight:700;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;}
+.ac-sub{font-size:.68rem;color:var(--muted);margin-top:.12rem;}
+.ac-right{display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;flex-shrink:0;}
+.ac-ppm{font-size:1.35rem;font-weight:800;font-family:var(--mono);}
+.ac-ppm.h{color:var(--red);}
+.ac-ppm.m{color:var(--amber);}
+.ac-foot{padding:.75rem 1rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;}
+.ac-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem;flex:1;}
+.ac-item{display:flex;flex-direction:column;gap:.18rem;}
+.ac-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);}
+.ac-val{font-size:.78rem;font-weight:600;}
+
+/* ═══ SCREEN 4 — LOG ═══ */
+.log-tabs{display:flex;border-bottom:1px solid var(--bdr);margin-bottom:1.2rem;}
+.log-tab{padding:.45rem 1rem;border:none;background:none;font-size:.78rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:var(--sans);transition:all .15s;}
+.log-tab.active{color:var(--acc);border-bottom-color:var(--acc);}
+.log-panel{display:none;}
+.log-panel.active{display:block;}
+.form-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1.2rem 1.4rem;max-width:520px;}
+.fs-title{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:.65rem;border-bottom:1px solid var(--bdr);padding-bottom:.35rem;}
+.fg{margin-bottom:.75rem;}
+.fl{font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--soft);display:block;margin-bottom:.28rem;}
+.fi2,.fs2,.ft{width:100%;background:var(--elev);border:1px solid var(--bdr2);border-radius:var(--rsm);color:var(--txt);padding:.4rem .65rem;font-size:.82rem;font-family:var(--sans);transition:border-color .15s;}
+.fi2:focus,.fs2:focus,.ft:focus{outline:none;border-color:var(--acc);}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;}
+.fhint{font-size:.62rem;color:var(--muted);margin-top:.22rem;}
+.fsave{background:var(--acc);color:#000;border:none;border-radius:var(--rsm);padding:.45rem 1.1rem;font-size:.78rem;font-weight:700;cursor:pointer;font-family:var(--sans);}
+
+.litter-bigs{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:.75rem;}
+.lbig{display:flex;flex-direction:column;align-items:center;gap:.28rem;padding:.65rem .4rem;border-radius:var(--r);border:2px solid var(--bdr);background:var(--elev);cursor:pointer;transition:all .15s;font-family:var(--sans);}
+.lbig.sd{border-color:var(--green);background:var(--gbg);}
+.lbig.sm{border-color:var(--amber);background:var(--abg);}
+.lbig.sw{border-color:var(--red);background:var(--rbg);}
+.lbig-icon{font-size:1.5rem;}
+.lbig-lbl{font-size:.7rem;font-weight:600;}
+.lbig.sd .lbig-lbl{color:var(--green);}
+.lbig.sm .lbig-lbl{color:var(--amber);}
+.lbig.sw .lbig-lbl{color:#fca5a5;}
+.lbig-desc{font-size:.58rem;color:var(--muted);text-align:center;}
+
+/* litter status overview */
+.litter-overview{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.2rem;margin-bottom:1rem;}
+.litter-house-row{display:flex;align-items:center;justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--bdr);}
+.litter-house-row:last-child{border-bottom:none;}
+.lh-left{display:flex;flex-direction:column;}
+.lh-name{font-size:.78rem;font-weight:600;}
+.lh-last{font-size:.62rem;color:var(--muted);}
+.lh-right{display:flex;align-items:center;gap:.5rem;}
+.lh-status{font-size:.68rem;font-weight:600;}
+.lh-status.ok{color:var(--green);}
+.lh-status.due{color:var(--amber);}
+.lh-status.overdue{color:var(--red);}
+.log-now-btn{padding:.18rem .5rem;border:1px solid var(--bdr2);border-radius:var(--rsm);background:none;color:var(--muted);font-size:.6rem;cursor:pointer;font-family:var(--sans);}
+.log-now-btn:hover{border-color:var(--acc);color:var(--acc);}
+
+.lh-entry{display:flex;align-items:center;gap:.65rem;padding:.48rem .65rem;background:var(--elev);border-radius:var(--rsm);margin-bottom:.3rem;font-size:.72rem;}
+.lh-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.lh-house{font-weight:600;min-width:60px;}
+.lh-time{margin-left:auto;color:var(--muted);font-size:.62rem;font-family:var(--mono);}
+
+/* ═══ SCREEN 5 — LICENCE ═══ */
+.licence-upload-zone{border:2px dashed var(--bdr2);border-radius:var(--r);padding:2rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--elev);margin-bottom:1.25rem;}
+.licence-upload-zone:hover,.licence-upload-zone.drag{border-color:var(--acc);background:var(--acc-dim);}
+.upload-icon{font-size:2rem;margin-bottom:.5rem;}
+.upload-title{font-size:.9rem;font-weight:600;margin-bottom:.25rem;}
+.upload-sub{font-size:.72rem;color:var(--muted);}
+.upload-btn{display:inline-block;margin-top:.75rem;padding:.38rem .9rem;border:1px solid var(--acc);border-radius:var(--rsm);color:var(--acc);font-size:.75rem;cursor:pointer;transition:all .15s;}
+
+.extracted-card{background:var(--gbg);border:1px solid var(--gbdr);border-radius:var(--r);padding:1.1rem 1.25rem;margin-bottom:1rem;}
+.ec-title{display:flex;align-items:center;gap:.5rem;font-size:.78rem;font-weight:700;color:var(--green);margin-bottom:.75rem;}
+.ec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;}
+.ec-item{background:var(--surf);border:1px solid var(--gbdr);border-radius:var(--rsm);padding:.55rem .7rem;}
+.ec-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.2rem;}
+.ec-val{font-size:.82rem;font-weight:600;color:var(--txt);}
+.ec-val.highlight{color:var(--green);}
+
+.conditions-list{display:flex;flex-direction:column;gap:.45rem;margin-bottom:1.25rem;}
+.cond-row{display:flex;align-items:flex-start;gap:.65rem;padding:.6rem .75rem;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--rsm);}
+.cond-ref{font-family:var(--mono);font-size:.65rem;color:var(--acc);flex-shrink:0;width:80px;margin-top:.05rem;}
+.cond-body{flex:1;}
+.cond-title{font-size:.76rem;font-weight:600;margin-bottom:.15rem;}
+.cond-desc{font-size:.65rem;color:var(--muted);line-height:1.5;}
+.cond-deadline{display:flex;align-items:center;gap:.35rem;margin-top:.3rem;}
+.cond-dl-date{font-size:.62rem;color:var(--amber);font-family:var(--mono);}
+.cond-check{display:flex;align-items:center;gap:.25rem;margin-left:auto;flex-shrink:0;}
+.cond-check input{accent-color:var(--acc);}
+.cond-check label{font-size:.62rem;color:var(--muted);}
+
+/* ═══ SCREEN 6 — AER DRAFT ═══ */
+.aer-header{background:linear-gradient(135deg,var(--pbg) 0%,var(--surf) 100%);border:1px solid #4c1d95;border-radius:var(--r);padding:1.25rem 1.5rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:1rem;}
+.aer-icon{font-size:2.5rem;flex-shrink:0;}
+.aer-hdr-body h3{font-size:1rem;font-weight:700;color:var(--purple);margin-bottom:.25rem;}
+.aer-hdr-body p{font-size:.75rem;color:var(--soft);line-height:1.5;}
+
+.aer-progress{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.25rem;margin-bottom:1rem;}
+.aer-prog-title{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:.65rem;}
+.aer-steps{display:flex;flex-direction:column;gap:.4rem;}
+.aer-step{display:flex;align-items:center;gap:.65rem;padding:.4rem .5rem;border-radius:var(--rsm);}
+.aer-step.done{background:var(--gbg);}
+.aer-step.active{background:var(--pbg);}
+.aer-step.pending{opacity:.5;}
+.aer-step-icon{font-size:.85rem;flex-shrink:0;width:20px;text-align:center;}
+.aer-step-lbl{font-size:.75rem;flex:1;}
+.aer-step.done .aer-step-lbl{color:var(--green);}
+.aer-step.active .aer-step-lbl{color:var(--purple);}
+.aer-step-status{font-size:.62rem;}
+.aer-step.done .aer-step-status{color:var(--green);}
+.aer-step.active .aer-step-status{color:var(--purple);animation:pulse 1.5s infinite;}
+
+.aer-section{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:.85rem;overflow:hidden;}
+.aer-sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:.75rem 1.1rem;border-bottom:1px solid var(--bdr);background:var(--elev);}
+.aer-sec-title{font-size:.78rem;font-weight:700;}
+.aer-sec-body{padding:.9rem 1.1rem;}
+.aer-text{font-size:.78rem;color:var(--soft);line-height:1.7;background:var(--elev);border:1px solid var(--bdr);border-radius:var(--rsm);padding:.75rem .9rem;margin-bottom:.65rem;}
+.aer-table{width:100%;border-collapse:collapse;font-size:.72rem;}
+.aer-table th{background:var(--elev);padding:.4rem .65rem;text-align:left;font-size:.6rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:1px solid var(--bdr);}
+.aer-table td{padding:.45rem .65rem;border-bottom:1px solid var(--bdr);}
+.aer-table tr:last-child td{border-bottom:none;}
+.val-ok{color:var(--green);}
+.val-warn{color:var(--amber);}
+
+/* ═══ SCREEN 7 — COMMISSION ═══ */
+.wizard-steps{display:flex;align-items:center;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:.75rem 1.25rem;margin-bottom:1.4rem;overflow-x:auto;gap:0;}
+.ws{display:flex;align-items:center;gap:.4rem;flex-shrink:0;}
+.ws-c{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;font-family:var(--mono);border:2px solid var(--bdr2);color:var(--muted);background:var(--elev);}
+.ws.done .ws-c{background:var(--gbg);border-color:var(--green);color:var(--green);}
+.ws.active .ws-c{background:var(--acc-dim);border-color:var(--acc);color:var(--acc);}
+.ws-lbl{font-size:.7rem;font-weight:600;color:var(--muted);white-space:nowrap;}
+.ws.done .ws-lbl{color:var(--green);}
+.ws.active .ws-lbl{color:var(--acc);}
+.ws-arr{color:var(--bdr2);font-size:.9rem;margin:0 .35rem;flex-shrink:0;}
+
+.wizard-panel{display:none;}
+.wizard-panel.active{display:block;}
+.wiz-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:1.4rem;max-width:540px;}
+.wiz-title{font-size:.95rem;font-weight:700;margin-bottom:.3rem;}
+.wiz-desc{font-size:.75rem;color:var(--soft);margin-bottom:1.3rem;line-height:1.6;}
+.info-box{background:var(--acc-dim);border:1px solid var(--acc);border-radius:var(--rsm);padding:.6rem .8rem;margin-bottom:.85rem;font-size:.72rem;color:var(--acc);line-height:1.5;}
+.warn-box{background:var(--abg);border:1px solid var(--abdr);border-radius:var(--rsm);padding:.6rem .8rem;margin-bottom:.85rem;font-size:.72rem;color:var(--amber);line-height:1.5;}
+.wiz-actions{display:flex;gap:.5rem;margin-top:1.1rem;flex-wrap:wrap;}
+.token-display{display:flex;align-items:center;gap:.5rem;background:var(--elev);border:1px solid var(--bdr2);border-radius:var(--rsm);padding:.45rem .75rem;margin:.65rem 0;}
+.token-val{flex:1;font-family:var(--mono);font-size:.7rem;color:var(--acc);word-break:break-all;}
+.copy-btn{background:none;border:1px solid var(--bdr2);border-radius:4px;color:var(--muted);padding:.18rem .45rem;font-size:.62rem;cursor:pointer;flex-shrink:0;font-family:var(--sans);}
+.copy-btn:hover{border-color:var(--acc);color:var(--acc);}
+.success-card{background:var(--gbg);border:1px solid var(--gbdr);border-radius:var(--r);padding:1.5rem;text-align:center;max-width:400px;}
+.success-icon{font-size:2.25rem;margin-bottom:.65rem;}
+.success-title{font-size:1rem;font-weight:700;color:var(--green);margin-bottom:.4rem;}
+.success-desc{font-size:.75rem;color:var(--soft);line-height:1.6;margin-bottom:.9rem;}
+
+.sensor-row{display:flex;align-items:center;gap:.65rem;padding:.5rem .75rem;background:var(--gbg);border:1px solid var(--gbdr);border-radius:var(--rsm);margin-bottom:.35rem;}
+.test-reading-box{background:var(--elev);border:1px solid var(--bdr);border-radius:var(--r);padding:1.1rem;text-align:center;margin-bottom:.85rem;}
+.test-ppm{font-size:2.4rem;font-weight:800;color:var(--acc);font-family:var(--mono);}
+.test-ts{font-size:.68rem;color:var(--muted);margin-top:.2rem;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav class="nav">
+  <div class="nav-brand">
+    <svg class="nav-logo" viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="13" stroke="#00d4ff" stroke-width="1.5" fill="none" opacity=".3"/>
+      <circle cx="14" cy="14" r="3" fill="#00d4ff"/>
+      <path d="M14 4L14 8M14 20L14 24M4 14L8 14M20 14L24 14" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round" opacity=".5"/>
+    </svg>
+    <span class="nav-wordmark">WILLOWISP</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link active" id="nl-farm" onclick="go('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Farm
+    </button>
+    <button class="nav-link" id="nl-house" onclick="go('house')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Houses
+    </button>
+    <button class="nav-link" id="nl-alerts" onclick="go('alerts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Alerts
+    </button>
+    <button class="nav-link" id="nl-log" onclick="go('log')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Log
+    </button>
+    <button class="nav-link" id="nl-licence" onclick="go('licence')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="12" cy="15" r="2"/></svg>Licence
+    </button>
+    <button class="nav-link" id="nl-setup" onclick="go('setup')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>Setup
+    </button>
+  </div>
+  <div class="nav-right">
+    <button class="bell-btn" onclick="go('alerts')">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="bell-badge" id="bellBadge">2</span>
+    </button>
+    <span class="nav-farm-name">Scanlon Farm</span>
+    <button class="mobile-toggle" id="mobileToggle" onclick="toggleMobile()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+      Mobile
+    </button>
+    <button class="nav-logout">Logout</button>
+  </div>
+</nav>
+
+<!-- Prototype switcher -->
+<div class="proto-nav" id="protoNav">
+  <span class="proto-lbl">SCREENS →</span>
+  <button class="proto-btn active" onclick="go('dashboard')">1 · Farm Dashboard</button>
+  <button class="proto-btn" onclick="go('house')">2 · House Detail</button>
+  <button class="proto-btn" onclick="go('alerts')">3 · Alerts</button>
+  <button class="proto-btn" onclick="go('log')">4 · Farm Log</button>
+  <button class="proto-btn" onclick="go('licence')">5 · Licence</button>
+  <button class="proto-btn" onclick="go('aer')">6 · AER Draft</button>
+  <button class="proto-btn" onclick="go('setup')">7 · Commission</button>
+</div>
+
+<div class="mobile-chrome" id="mobileChrome">
+
+<!-- ═══════════════ S1 — DASHBOARD ═══════════════ -->
+<div id="s-dashboard" class="screen active">
+<div class="main">
+  <div class="page-hdr">
+    <div class="page-hdr-l"><h2>Scanlon Farm</h2><p>Dromroe, Ballagh · 4 houses · Batch day 18</p></div>
+    <span class="live-pill"><span class="ldot"></span>Live</span>
+  </div>
+  <!-- Active gas / fan alert -->
+  <div class="alert-banner" id="alertBanner">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <div class="ab-body"><strong>House 3 — NH₃ 18.4 ppm — Warning</strong><span>Triggered 14 min ago · 2 fans offline</span></div>
+    <button class="btn btn-danger btn-sm" onclick="go('alerts')">View →</button>
+  </div>
+
+  <!-- Log due reminders (amber) — auto-populates from logDueHouses state -->
+  <div id="logDueBanner" style="display:flex;align-items:center;gap:.8rem;background:var(--abg);border:1px solid var(--abdr);border-radius:var(--r);padding:.75rem 1rem;margin-bottom:.75rem;">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <div style="flex:1;">
+      <strong style="font-size:.85rem;color:var(--amber);display:block;">Manual log overdue — House 2</strong>
+      <span style="font-size:.7rem;color:var(--muted);">Litter condition log is 8 days old · Reminder sent to your phone</span>
+    </div>
+    <button class="btn btn-sm" style="border-color:var(--abdr);color:var(--amber);background:transparent;" onclick="goLogNow('House 2')">Log now →</button>
+    <button style="background:none;border:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:0 .2rem;" onclick="dismissLogDue()" title="Dismiss">×</button>
+  </div>
+
+  <!-- Actions required section — overdue logs -->
+  <div id="actionsRequired" style="margin-bottom:1.1rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;">
+      <span style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--amber);">⚠ Action required</span>
+      <span style="font-size:.62rem;color:var(--muted);">Tap a row to log now</span>
+    </div>
+    <div id="actionRows">
+      <div class="action-row" id="ar-House2" onclick="goLogNow('House 2')">
+        <div class="action-row-left">
+          <span class="action-house">House 2</span>
+          <span class="action-type">Litter condition log</span>
+        </div>
+        <div class="action-row-right">
+          <span class="action-days">8 days overdue</span>
+          <span class="badge b-warn">Log now →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="houses-grid">
+    <div class="house-card safe" onclick="go('house')">
+      <div class="hc-top"><span class="hc-name">House 1</span><span class="badge b-safe">✓ Safe</span></div>
+      <div class="hc-ppm safe">8.2</div><div class="hc-unit">ppm NH₃</div>
+      <div class="hc-div"></div>
+      <div class="hc-meta">
+        <div class="hc-row"><span class="hc-lbl">Temp</span><span class="hc-val ok">21°C</span></div>
+        <div class="hc-row"><span class="hc-lbl">Fans</span><div class="fan-row"><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span></div></div>
+        <div class="hc-row"><span class="hc-lbl">Litter</span><span class="hc-val ok" id="litter-h1">Dry · 2d ago</span></div>
+      </div>
+    </div>
+    <div class="house-card safe" onclick="go('house')">
+      <div class="hc-top"><span class="hc-name">House 2</span><span class="badge b-safe">✓ Safe</span></div>
+      <div class="hc-ppm safe">11.1</div><div class="hc-unit">ppm NH₃</div>
+      <div class="hc-div"></div>
+      <div class="hc-meta">
+        <div class="hc-row"><span class="hc-lbl">Temp</span><span class="hc-val ok">22°C</span></div>
+        <div class="hc-row"><span class="hc-lbl">Fans</span><div class="fan-row"><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span></div></div>
+        <div class="hc-row"><span class="hc-lbl">Litter</span><span class="hc-val due" id="litter-h2">⚠ Log due</span></div>
+      </div>
+    </div>
+    <div class="house-card warn" onclick="go('house')">
+      <div class="hc-top"><span class="hc-name">House 3</span><span class="badge b-warn">⚠ Warning</span></div>
+      <div class="hc-ppm warn">18.4</div><div class="hc-unit">ppm · 2 fans off</div>
+      <div class="hc-div"></div>
+      <div class="hc-meta">
+        <div class="hc-row"><span class="hc-lbl">Temp</span><span class="hc-val warn">24°C</span></div>
+        <div class="hc-row"><span class="hc-lbl">Fans</span><div class="fan-row"><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd on"></span><span class="fd off"></span><span class="fd off"></span></div></div>
+        <div class="hc-row"><span class="hc-lbl">Litter</span><span class="hc-val warn" id="litter-h3">Moderate · 2d ago</span></div>
+      </div>
+    </div>
+    <div class="house-card" onclick="go('house')">
+      <div class="hc-top"><span class="hc-name">House 4</span><span class="badge b-empty">Empty</span></div>
+      <div class="hc-ppm empty">—</div><div class="hc-unit">between batches</div>
+      <div class="hc-div"></div>
+      <div class="hc-meta">
+        <div class="hc-row"><span class="hc-lbl">Temp</span><span class="hc-val" style="color:var(--muted)">—</span></div>
+        <div class="hc-row"><span class="hc-lbl">Fans</span><span class="hc-val" style="color:var(--muted)">Off</span></div>
+        <div class="hc-row"><span class="hc-lbl">Restock</span><span class="hc-val" style="color:var(--acc)">~3 days</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="card-title">Manual log</div>
+      <div class="log-row"><span class="log-lbl">House</span><select class="fs" id="quickHouseSelect" style="flex:1"><option>House 1</option><option>House 2</option><option selected>House 3</option><option>House 4</option></select></div>
+      <div class="log-row"><span class="log-lbl">Litter</span><div class="litter-btns" id="quickLb"><span class="lb s-dry" onclick="selLb(this,'dry')">Dry</span><span class="lb" onclick="selLb(this,'mod')">Mod</span><span class="lb" onclick="selLb(this,'wet')">Wet</span></div></div>
+      <div class="log-row"><span class="log-lbl">Note</span><input class="fi" style="flex:1" type="text" placeholder="Optional…"/></div>
+      <button class="log-save" onclick="saveQuickLog()">Save log entry</button>
+      <div class="log-ok" id="manualLogOk">✓ Saved</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Licence Compliance</div>
+      <div class="dl-list">
+        <div class="dl-item">
+          <span class="dl-days urgent">12</span>
+          <div class="dl-info"><strong>Annual Emissions Report</strong><span>Due 31 March · Licence Condition 11.9</span></div>
+          <button class="aer-btn" onclick="go('aer')" title="Generate AER draft with AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M22 2 12 12"/><path d="M16 2h6v6"/></svg>Draft</button>
+        </div>
+        <div class="dl-item"><span class="dl-days soon">47</span><div class="dl-info"><strong>BWL engineer certification</strong><span>Annual independent inspection</span></div></div>
+        <div class="dl-item"><span class="dl-days ok">89</span><div class="dl-info"><strong>Ammonia Management Programme</strong><span>Annual review</span></div></div>
+        <div class="dl-item"><span class="dl-days ok">124</span><div class="dl-info"><strong>Annual licence charge — €2,871</strong><span>Licence Condition 12.1</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ S2 — HOUSE DETAIL ═══════════════ -->
+<div id="s-house" class="screen">
+<div class="main">
+  <div class="breadcrumb" onclick="go('dashboard')">← Farm Dashboard</div>
+  <div class="page-hdr">
+    <div class="page-hdr-l"><h2>House 3</h2><p>Scanlon Farm · Batch day 18 · 25,000 birds</p></div>
+    <span class="badge b-warn" style="font-size:.75rem;padding:.28rem .75rem;">⚠ Warning — 18.4 ppm</span>
+  </div>
+  <div class="house-hero">
+    <div>
+      <div class="hero-ppm warn">18.4</div>
+      <div class="hero-unit">ppm NH₃ · 30 s ago</div>
+      <div class="hero-trend">↑ Rising · was 14.2 ppm 1h ago</div>
+    </div>
+    <div class="hero-meta">
+      <div class="hm-item"><span class="hm-lbl">Temperature</span><span class="hm-val warn">24°C</span><span class="hm-sub">BWL ≤22°C</span></div>
+      <div class="hm-item"><span class="hm-lbl">Fans online</span><span class="hm-val warn">8 / 10</span><span class="hm-sub">F-09, F-10 offline</span></div>
+      <div class="hm-item"><span class="hm-lbl">Last litter log</span><span class="hm-val" style="font-size:.9rem;">Moderate</span><span class="hm-sub">2 days ago</span></div>
+    </div>
+  </div>
+  <div class="fans-section">
+    <div class="card-title">Fan status — 10 fans</div>
+    <div class="fans-grid">
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-01</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-02</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-03</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-04</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-05</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-06</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-07</span><span class="fan-st">On</span></div>
+      <div class="fan-card on"><span class="fan-icon">🌀</span><span class="fan-nm">F-08</span><span class="fan-st">On</span></div>
+      <div class="fan-card off"><span class="fan-icon">⚠</span><span class="fan-nm">F-09</span><span class="fan-st">Off</span></div>
+      <div class="fan-card off"><span class="fan-icon">⚠</span><span class="fan-nm">F-10</span><span class="fan-st">Off</span></div>
+    </div>
+  </div>
+  <div class="trend-section">
+    <div class="trend-hdr">
+      <div class="card-title" style="margin:0">NH₃ trend</div>
+      <div class="range-tabs">
+        <button class="rt active" onclick="setRange(this,'24h')">24h</button>
+        <button class="rt" onclick="setRange(this,'7d')">7d</button>
+        <button class="rt" onclick="setRange(this,'batch')">Batch</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="trendChart" style="margin-top:.75rem;"></div>
+    <div style="display:flex;gap:1rem;margin-top:.55rem;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:.3rem;font-size:.65rem;color:var(--muted)"><div style="width:8px;height:8px;background:var(--acc);border-radius:1px"></div>NH₃ ppm</div>
+      <div style="display:flex;align-items:center;gap:.3rem;font-size:.65rem;color:var(--muted)"><div style="width:8px;height:8px;background:var(--amber);border-radius:1px;opacity:.7"></div>Warning 15 ppm</div>
+      <div style="display:flex;align-items:center;gap:.3rem;font-size:.65rem;color:var(--muted)"><div style="width:8px;height:8px;background:var(--red);border-radius:1px;opacity:.7"></div>Danger 25 ppm</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ S3 — ALERTS ═══════════════ -->
+<div id="s-alerts" class="screen">
+<div class="main">
+  <div class="page-hdr"><div class="page-hdr-l"><h2>Alerts</h2><p>Threshold breaches across all houses</p></div></div>
+  <div style="display:flex;gap:.4rem;margin-bottom:1.1rem;">
+    <button class="btn btn-ghost btn-sm" style="border-color:var(--acc);color:var(--acc);background:var(--acc-dim)">Active (2)</button>
+    <button class="btn btn-ghost btn-sm">All</button>
+  </div>
+
+  <!-- Log due alert — amber, lower severity than gas alert -->
+  <div class="alert-card" style="border-color:var(--abdr);margin-bottom:.65rem;" id="logAlertCard">
+    <div class="ac-hdr">
+      <div class="ac-sev m"></div>
+      <div class="ac-body">
+        <div class="ac-title">
+          House 2 — Litter condition log overdue
+          <span class="badge b-warn">Action required</span>
+        </div>
+        <div class="ac-sub">Last logged 8 days ago · Reminder sent to phone · Tap to log now</div>
+      </div>
+      <div class="ac-right">
+        <span style="font-size:1.35rem;font-weight:800;font-family:var(--mono);color:var(--amber);">8d</span>
+        <span style="font-size:.6rem;color:var(--muted);">overdue</span>
+      </div>
+    </div>
+    <div class="ac-foot">
+      <div class="ac-grid">
+        <div class="ac-item"><span class="ac-lbl">Log type</span><span class="ac-val">Litter condition</span></div>
+        <div class="ac-item"><span class="ac-lbl">Last logged</span><span class="ac-val">8 days ago</span></div>
+        <div class="ac-item"><span class="ac-lbl">Frequency required</span><span class="ac-val">Weekly</span></div>
+      </div>
+      <div style="display:flex;gap:.4rem;margin-left:auto;">
+        <button class="btn btn-sm" style="border-color:var(--abdr);color:var(--amber);background:transparent;" onclick="goLogNow('House 2')">Log now →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert-card ac-active" id="gasAlertCard">
+    <div class="ac-hdr">
+      <div class="ac-sev h"></div>
+      <div class="ac-body">
+        <div class="ac-title">House 3 — NH₃ warning <span class="badge b-danger">Active</span></div>
+        <div class="ac-sub">Triggered 14 minutes ago · GW-003-SENSOR-01 · 2 fans offline</div>
+      </div>
+      <div class="ac-right"><span class="ac-ppm h">18.4</span><span style="font-size:.6rem;color:var(--muted)">threshold 15 ppm</span></div>
+    </div>
+    <div class="ac-foot">
+      <div class="ac-grid">
+        <div class="ac-item"><span class="ac-lbl">Triggered</span><span class="ac-val">Today 09:42</span></div>
+        <div class="ac-item"><span class="ac-lbl">Peak ppm</span><span class="ac-val" style="color:var(--amber)">18.4</span></div>
+        <div class="ac-item"><span class="ac-lbl">Fans offline</span><span class="ac-val" style="color:var(--red)">F-09, F-10</span></div>
+      </div>
+      <div style="display:flex;gap:.4rem;margin-left:auto;">
+        <button class="btn btn-ghost btn-sm" onclick="go('house')">House detail →</button>
+        <button class="btn btn-primary btn-sm" onclick="ackAlert(this)">Acknowledge</button>
+      </div>
+    </div>
+  </div>
+  <div class="alert-card ac-res">
+    <div class="ac-hdr">
+      <div class="ac-sev r"></div>
+      <div class="ac-body"><div class="ac-title">House 1 — NH₃ warning <span class="badge b-ok">Resolved</span></div><div class="ac-sub">Yesterday 22:14 → 23:05 · 51 min · Auto-resolved</div></div>
+      <div class="ac-right"><span class="ac-ppm m">16.1</span></div>
+    </div>
+  </div>
+  <div class="alert-card ac-res">
+    <div class="ac-hdr">
+      <div class="ac-sev r"></div>
+      <div class="ac-body"><div class="ac-title">House 2 — NH₃ warning <span class="badge b-ok">Resolved</span></div><div class="ac-sub">3 days ago 04:31 → 05:18 · Acknowledged</div></div>
+      <div class="ac-right"><span class="ac-ppm m">15.8</span></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ S4 — FARM LOG ═══════════════ -->
+<div id="s-log" class="screen">
+<div class="main">
+  <div class="page-hdr"><div class="page-hdr-l"><h2>Farm Log</h2><p>Litter condition, batch records, floor checks</p></div></div>
+
+  <!-- Litter status overview — outstanding reminder -->
+  <div class="litter-overview">
+    <div class="card-title">Litter log status — all houses</div>
+    <div class="litter-house-row">
+      <div class="lh-left"><span class="lh-name">House 1</span><span class="lh-last" id="llast-h1">Last log: 2 days ago — Dry</span></div>
+      <div class="lh-right"><span class="lh-status ok" id="lov-h1">✓ Up to date</span></div>
+    </div>
+    <div class="litter-house-row" style="background:var(--abg);border-radius:var(--rsm);padding:.45rem .5rem;margin:0 -.2rem;">
+      <div class="lh-left"><span class="lh-name">House 2</span><span class="lh-last" id="llast-h2" style="color:var(--amber)">Last log: 8 days ago — overdue</span></div>
+      <div class="lh-right"><span class="lh-status overdue" id="lov-h2">⚠ Log due</span><button class="log-now-btn" onclick="setLogHouse('House 2')">Log now →</button></div>
+    </div>
+    <div class="litter-house-row">
+      <div class="lh-left"><span class="lh-name">House 3</span><span class="lh-last" id="llast-h3">Last log: 2 days ago — Moderate</span></div>
+      <div class="lh-right"><span class="lh-status ok" id="lov-h3">✓ Up to date</span></div>
+    </div>
+    <div class="litter-house-row">
+      <div class="lh-left"><span class="lh-name">House 4</span><span class="lh-last">Empty — no log required</span></div>
+      <div class="lh-right"><span class="lh-status" style="color:var(--muted)">Empty</span></div>
+    </div>
+  </div>
+
+  <div class="log-tabs">
+    <button class="log-tab active" onclick="setLogTab(this,'litter')">Litter condition</button>
+    <button class="log-tab" onclick="setLogTab(this,'batch')">Batch / cycle</button>
+    <button class="log-tab" onclick="setLogTab(this,'floor')">Floor check</button>
+  </div>
+
+  <div id="log-litter" class="log-panel active">
+    <div class="form-card">
+      <div class="fg"><label class="fl">House</label><select class="fs2" id="litterHouseSelect"><option>House 1</option><option>House 2</option><option selected>House 3</option><option>House 4</option></select></div>
+      <div class="fg">
+        <label class="fl">Litter condition today</label>
+        <div class="litter-bigs">
+          <div class="lbig sd" onclick="selBig(this)"><span class="lbig-icon">✓</span><span class="lbig-lbl">Dry</span><span class="lbig-desc">Friable, no wet patches</span></div>
+          <div class="lbig" onclick="selBig(this)"><span class="lbig-icon">〰</span><span class="lbig-lbl">Moderate</span><span class="lbig-desc">Some moisture, no pooling</span></div>
+          <div class="lbig" onclick="selBig(this)"><span class="lbig-icon">⚠</span><span class="lbig-lbl">Wet</span><span class="lbig-desc">Wet patches or caking</span></div>
+        </div>
+      </div>
+      <div class="fg"><label class="fl">Notes (optional)</label><input class="fi2" type="text" placeholder="e.g. wet patch near drinker line 3…"/></div>
+      <button class="fsave" onclick="syncS4LitterSave(this)">Save litter entry</button>
+    </div>
+    <div style="margin-top:1.25rem;">
+      <div class="lh-entry"><span class="lh-dot" style="background:var(--amber)"></span><span class="lh-house">House 3</span><span>Moderate — wet patch near east wall</span><span class="lh-time">2d ago</span></div>
+      <div class="lh-entry"><span class="lh-dot" style="background:var(--green)"></span><span class="lh-house">House 1</span><span>Dry</span><span class="lh-time">2d ago</span></div>
+      <div class="lh-entry"><span class="lh-dot" style="background:var(--red)"></span><span class="lh-house">House 2</span><span>Wet — drinker overflow found and fixed</span><span class="lh-time">8d ago</span></div>
+    </div>
+  </div>
+
+  <div id="log-batch" class="log-panel">
+    <div class="form-card">
+      <div class="frow">
+        <div class="fg"><label class="fl">House</label><select class="fs2"><option>House 1</option><option>House 2</option><option>House 3</option><option selected>House 4</option></select></div>
+        <div class="fg"><label class="fl">Start date</label><input class="fi2" type="date" value="2026-06-02"/></div>
+      </div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Bird count placed</label><input class="fi2" type="number" value="27000"/><div class="fhint">Licence Condition 11.12(i) — stock register</div></div>
+        <div class="fg"><label class="fl">Batch ID</label><input class="fi2" type="text" placeholder="SCN-H4-B06" style="font-family:var(--mono)"/></div>
+      </div>
+      <div class="fg"><label class="fl">Supplier / hatchery</label><input class="fi2" type="text" placeholder="e.g. Carton Bros, Shercock"/></div>
+      <button class="fsave" onclick="this.textContent='✓ Batch started';this.style.background='var(--green)';">Start batch</button>
+    </div>
+  </div>
+
+  <div id="log-floor" class="log-panel">
+    <div class="form-card">
+      <div class="fg"><label class="fl">House</label><select class="fs2"><option>House 1</option><option selected>House 2</option><option>House 3</option><option>House 4</option></select></div>
+      <div class="fg"><label class="fl">Floor condition (Licence Condition 6.9)</label><select class="fs2"><option>No defects observed</option><option>Minor crack — monitored</option><option>Significant crack — repair required</option></select></div>
+      <div class="fg"><label class="fl">Notes / actions taken</label><textarea class="ft" rows="3" placeholder="Describe any defects and remedial actions taken…" style="resize:vertical;"></textarea></div>
+      <button class="fsave" onclick="syncS4LitterSave(this)">Save inspection</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ S5 — EPA LICENCE ═══════════════ -->
+<div id="s-licence" class="screen">
+<div class="main">
+  <div class="page-hdr"><div class="page-hdr-l"><h2>Emissions Licence</h2><p>Upload your emissions licence — AI reads every condition and builds your compliance calendar automatically</p></div></div>
+
+  <div id="licenceUploadView">
+    <div class="licence-upload-zone" id="uploadZone" onclick="simulateLicenceUpload()">
+      <div class="upload-icon">📄</div>
+      <div class="upload-title">Upload your Industrial Emissions Licence</div>
+      <div class="upload-sub">Supports PDF · The AI reads your licence, extracts all conditions, deadlines, and emission limit values, and configures your compliance calendar automatically</div>
+      <div class="upload-btn">Choose PDF file</div>
+    </div>
+    <div style="background:var(--acc-dim);border:1px solid var(--acc);border-radius:var(--r);padding:.85rem 1rem;font-size:.75rem;color:var(--acc);line-height:1.6;margin-bottom:1rem;">
+      <strong>How this works:</strong> When you upload your licence PDF, the platform uses AI to read every condition, identify deadlines, extract emission limit values (ELVs) for each house, and automatically populate your compliance calendar. Works with emissions licences from any EU member state regulator — Ireland (EPA / IEL), Netherlands (RVO / Omgevingsvergunning), Italy (ARPA / AIA), Germany (UBA / TA Luft), and others.
+    </div>
+    <div style="font-size:.72rem;color:var(--muted);text-align:center;">
+      Scanlon Farm · Licence P0903-02 · Granted 14 July 2022
+      <button class="btn btn-ghost btn-sm" style="margin-left:.5rem;" onclick="simulateLicenceUpload()">Re-upload updated licence</button>
+    </div>
+  </div>
+
+  <div id="licenceExtractedView" style="display:none">
+    <div class="extracted-card">
+      <div class="ec-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        AI extracted — Licence P0903-02 · 14 July 2022
+      </div>
+      <div class="ec-grid">
+        <div class="ec-item"><div class="ec-lbl">Licensee</div><div class="ec-val">Eamon Scanlon</div></div>
+        <div class="ec-item"><div class="ec-lbl">Site</div><div class="ec-val">Dromroe, Ballagh, Co. Limerick</div></div>
+        <div class="ec-item"><div class="ec-lbl">Licensed capacity</div><div class="ec-val highlight">104,000 bird places · 4 houses</div></div>
+        <div class="ec-item"><div class="ec-lbl">NH₃ ELV (Houses 3 & 4)</div><div class="ec-val highlight">0.035 kg/place/year</div></div>
+        <div class="ec-item"><div class="ec-lbl">NH₃ ELV (Houses 1 & 2)</div><div class="ec-val" style="color:var(--amber)">0.08 interim / 0.035 post-BWL</div></div>
+        <div class="ec-item"><div class="ec-lbl">Annual report deadline</div><div class="ec-val">31 March annually</div></div>
+      </div>
+    </div>
+
+    <div class="card-title" style="margin:.85rem 0 .5rem;">Conditions extracted — confirm and enable</div>
+    <div class="conditions-list">
+      <div class="cond-row">
+        <span class="cond-ref">Cond. 11.9</span>
+        <div class="cond-body">
+          <div class="cond-title">Annual Emissions Report</div>
+          <div class="cond-desc">Licence holder must submit an Annual Emissions Report to the regulator by 31 March each year covering monitoring results, BAT compliance, AMP progress and resource use data.</div>
+          <div class="cond-deadline"><span class="cond-dl-date">📅 31 Mar annually</span><span class="badge b-danger" style="font-size:.58rem;">12 days</span></div>
+        </div>
+        <div class="cond-check"><input type="checkbox" id="cc1" checked/><label for="cc1">Enable reminder</label></div>
+      </div>
+      <div class="cond-row">
+        <span class="cond-ref">Cond. 3.15.4</span>
+        <div class="cond-body">
+          <div class="cond-title">Annual BWL engineer certification</div>
+          <div class="cond-desc">Independent engineer must certify BWL 2011.13.V6 housing compliance annually for all 4 houses.</div>
+          <div class="cond-deadline"><span class="cond-dl-date">📅 Annual · next due ~July 2026</span><span class="badge b-warn" style="font-size:.58rem;">47 days</span></div>
+        </div>
+        <div class="cond-check"><input type="checkbox" id="cc2" checked/><label for="cc2">Enable reminder</label></div>
+      </div>
+      <div class="cond-row">
+        <span class="cond-ref">Cond. 5.6.1</span>
+        <div class="cond-body">
+          <div class="cond-title">Ammonia Management Programme (AMP) review</div>
+          <div class="cond-desc">AMP must be reviewed and updated annually and submitted to the regulator. Covers ammonia reduction measures and timelines.</div>
+          <div class="cond-deadline"><span class="cond-dl-date">📅 Annual</span><span class="badge b-ok" style="font-size:.58rem;">89 days</span></div>
+        </div>
+        <div class="cond-check"><input type="checkbox" id="cc3" checked/><label for="cc3">Enable reminder</label></div>
+      </div>
+      <div class="cond-row">
+        <span class="cond-ref">Cond. 12.1</span>
+        <div class="cond-body">
+          <div class="cond-title">Annual licence charge</div>
+          <div class="cond-desc">Annual monitoring charge payable to the regulator. The amount is set in the licence and reviewed periodically.</div>
+          <div class="cond-deadline"><span class="cond-dl-date">📅 Annual</span><span class="badge b-ok" style="font-size:.58rem;">124 days</span></div>
+        </div>
+        <div class="cond-check"><input type="checkbox" id="cc4" checked/><label for="cc4">Enable reminder</label></div>
+      </div>
+      <div class="cond-row">
+        <span class="cond-ref">Cond. 6.9</span>
+        <div class="cond-body">
+          <div class="cond-title">Floor integrity inspection</div>
+          <div class="cond-desc">All house floors must be inspected regularly for cracks or defects. Results must be recorded.</div>
+          <div class="cond-deadline"><span class="cond-dl-date">📅 Each batch — ongoing</span></div>
+        </div>
+        <div class="cond-check"><input type="checkbox" id="cc5" checked/><label for="cc5">Enable reminder</label></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="alert('✓ Conditions confirmed. Compliance calendar updated.')">Confirm and update calendar</button>
+      <button class="btn btn-ghost btn-sm">Upload different licence</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ S6 — AER DRAFT ═══════════════ -->
+<div id="s-aer" class="screen">
+<div class="main">
+  <div class="breadcrumb" onclick="go('dashboard')">← Farm Dashboard</div>
+  <div class="page-hdr"><div class="page-hdr-l"><h2>Annual Emissions Report Draft</h2><p>Annual Emissions Report · Reporting year 2025</p></div><span class="badge b-danger">Due in 12 days</span></div>
+
+  <div class="aer-header">
+    <div class="aer-icon">🤖</div>
+    <div class="aer-hdr-body">
+      <h3>AI-assisted Annual Emissions Report generation</h3>
+      <p>The portal collects your monitoring data all year. The AI reads your licence conditions, your sensor readings, litter logs, and batch records, then drafts the report narrative and populates the data tables. You review, edit, and sign off before submitting to your regulator.</p>
+    </div>
+  </div>
+
+  <div class="aer-progress">
+    <div class="aer-prog-title">Generation progress</div>
+    <div class="aer-steps">
+      <div class="aer-step done"><span class="aer-step-icon">✓</span><span class="aer-step-lbl">Reading licence conditions (Licence P0903-02)</span><span class="aer-step-status">Done</span></div>
+      <div class="aer-step done"><span class="aer-step-icon">✓</span><span class="aer-step-lbl">Extracting NH₃ sensor data — 2025 full year</span><span class="aer-step-status">Done · 52,840 readings</span></div>
+      <div class="aer-step done"><span class="aer-step-icon">✓</span><span class="aer-step-lbl">Compiling litter and batch records</span><span class="aer-step-status">Done · 6 batches</span></div>
+      <div class="aer-step active"><span class="aer-step-icon">⟳</span><span class="aer-step-lbl">Drafting narrative sections with AI</span><span class="aer-step-status">Generating…</span></div>
+      <div class="aer-step pending"><span class="aer-step-icon">○</span><span class="aer-step-lbl">Your review and edits</span><span class="aer-step-status">Pending</span></div>
+      <div class="aer-step pending"><span class="aer-step-icon">○</span><span class="aer-step-lbl">Export for regulator submission</span><span class="aer-step-status">Pending</span></div>
+    </div>
+  </div>
+
+  <div class="aer-section">
+    <div class="aer-sec-hdr">
+      <span class="aer-sec-title">Section 1 — Installation details</span>
+      <span class="badge b-ok">AI drafted ✓</span>
+    </div>
+    <div class="aer-sec-body">
+      <div class="aer-text">Scanlon Poultry, Dromroe, Ballagh, Co. Limerick (V42 T294) operated under Industrial Emissions Licence P0903-02 throughout the 2025 reporting year. The installation comprises four broiler houses with a total licensed capacity of 104,000 animal places. Houses 3 and 4, constructed in 2022, operate under BWL 2011.13.V6 low-emission housing standard. The upgrading of Houses 1 and 2 to BWL standard was completed in Q3 2025.</div>
+      <button class="btn btn-ghost btn-sm">Edit this section</button>
+    </div>
+  </div>
+
+  <div class="aer-section">
+    <div class="aer-sec-hdr">
+      <span class="aer-sec-title">Section 3 — NH₃ Emissions Monitoring</span>
+      <span class="badge b-ok">Data populated ✓</span>
+    </div>
+    <div class="aer-sec-body">
+      <table class="aer-table">
+        <thead><tr><th>House</th><th>Annual avg (ppm)</th><th>Peak (ppm)</th><th>ELV (kg/place/yr)</th><th>Estimated actual</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>House 1</td><td>9.4</td><td>17.2</td><td>0.035</td><td class="val-ok">0.028</td><td><span class="badge b-ok">Within ELV</span></td></tr>
+          <tr><td>House 2</td><td>10.1</td><td>18.8</td><td>0.035</td><td class="val-ok">0.031</td><td><span class="badge b-ok">Within ELV</span></td></tr>
+          <tr><td>House 3</td><td>11.3</td><td>21.4</td><td>0.035</td><td class="val-ok">0.029</td><td><span class="badge b-ok">Within ELV</span></td></tr>
+          <tr><td>House 4</td><td>10.8</td><td>19.6</td><td>0.035</td><td class="val-ok">0.027</td><td><span class="badge b-ok">Within ELV</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="aer-section">
+    <div class="aer-sec-hdr">
+      <span class="aer-sec-title">Section 5 — Ammonia Management Programme</span>
+      <span class="badge b-purple">AI drafting…</span>
+    </div>
+    <div class="aer-sec-body">
+      <div class="aer-text" style="opacity:.5;font-style:italic;">AI is drafting this section based on your licence conditions, sensor data, and litter management records. This will be ready in approximately 30 seconds…</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem;">
+    <button class="btn btn-ai"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M22 2 12 12"/><path d="M16 2h6v6"/></svg>Regenerate section</button>
+    <button class="btn btn-primary">Export report as PDF</button>
+    <button class="btn btn-ghost btn-sm" onclick="go('dashboard')">← Back to dashboard</button>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ S7 — COMMISSION ═══════════════ -->
+<div id="s-setup" class="screen">
+<div class="main">
+  <div class="page-hdr"><div class="page-hdr-l"><h2>Commission new installation</h2><p>Register a house, Gateway, and sensors — about 5 minutes</p></div></div>
+  <div class="wizard-steps">
+    <div class="ws done" id="ws1"><div class="ws-c">✓</div><span class="ws-lbl">1. House</span></div><span class="ws-arr">›</span>
+    <div class="ws active" id="ws2"><div class="ws-c">2</div><span class="ws-lbl">2. Gateway</span></div><span class="ws-arr">›</span>
+    <div class="ws" id="ws3"><div class="ws-c">3</div><span class="ws-lbl">3. Sensors</span></div><span class="ws-arr">›</span>
+    <div class="ws" id="ws4"><div class="ws-c">4</div><span class="ws-lbl">4. Test</span></div><span class="ws-arr">›</span>
+    <div class="ws" id="ws5"><div class="ws-c">5</div><span class="ws-lbl">5. Done</span></div>
+  </div>
+  <div id="wz1" class="wizard-panel">
+    <div class="wiz-card">
+      <div class="wiz-title">Step 1 — Register the house</div>
+      <div class="wiz-desc">Each broiler house is registered as a "barn". This links all sensors, Gateways, and monitoring data to a specific physical house.</div>
+      <div class="fg"><label class="fl">House name</label><input class="fi2" type="text" value="House 5"/></div>
+      <div class="fg"><label class="fl">Farm name</label><input class="fi2" type="text" value="Scanlon Poultry"/></div>
+      <div class="frow">
+        <div class="fg"><label class="fl">Licensed bird places</label><input class="fi2" type="number" placeholder="27000"/></div>
+        <div class="fg"><label class="fl">ELV (kg NH₃/place/yr)</label><input class="fi2" type="number" value="0.035" step="0.001"/></div>
+      </div>
+      <div class="wiz-actions"><button class="btn btn-primary" onclick="goWiz(2)">Save & continue →</button></div>
+    </div>
+  </div>
+  <div id="wz2" class="wizard-panel active">
+    <div class="wiz-card">
+      <div class="wiz-title">Step 2 — Register the Gateway</div>
+      <div class="wiz-desc">The Gateway is the on-site hardware that collects sensor readings and transmits them to the portal. One Gateway per house. Connects via Ethernet, 4G LTE, or Wi-Fi.</div>
+      <div class="info-box">📦 You need the Gateway serial number — printed on the label on the underside of the device.</div>
+      <div class="fg"><label class="fl">Gateway serial number</label><input class="fi2" type="text" value="GW-SCAN-005" style="font-family:var(--mono)"/></div>
+      <div class="fg"><label class="fl">Assign to house</label><select class="fs2"><option selected>House 5 (just created)</option><option>House 1</option><option>House 2</option></select></div>
+      <div class="fg"><label class="fl">Connectivity</label><select class="fs2"><option>Ethernet (recommended)</option><option>4G LTE</option><option>Wi-Fi</option></select></div>
+      <div class="fl" style="margin-top:.75rem;">API bearer token — copy to Gateway config</div>
+      <div class="token-display"><span class="token-val">xK9mPqR2vBnDtHwLc4AeYs7JgMfXu1Zp</span><button class="copy-btn" onclick="this.textContent='✓ Copied!'">Copy</button></div>
+      <div class="wiz-actions"><button class="btn btn-ghost btn-sm" onclick="goWiz(1)">← Back</button><button class="btn btn-primary" onclick="goWiz(3)">Register & continue →</button></div>
+    </div>
+  </div>
+  <div id="wz3" class="wizard-panel">
+    <div class="wiz-card">
+      <div class="wiz-title">Step 3 — Register sensors</div>
+      <div class="wiz-desc">Register each sensor node connected to this Gateway. Up to 8 per Gateway. Start with the NH₃ sensor — everything else can be added later.</div>
+      <div class="warn-box">⚠ Sensor IDs are case-sensitive and must match the label on the physical sensor node.</div>
+      <div id="sensorList" style="margin-bottom:.85rem;">
+        <div class="sensor-row"><span class="badge b-ok">NH₃</span><span style="font-family:var(--mono);font-size:.72rem;flex:1;">GW-SCAN-005-S01</span><span style="font-size:.62rem;color:var(--green)">Registered ✓</span></div>
+      </div>
+      <div style="display:flex;gap:.4rem;margin-bottom:.65rem;">
+        <input class="fi2" id="newSId" type="text" placeholder="GW-SCAN-005-S02" style="flex:1;font-family:var(--mono)"/>
+        <select class="fs2" id="newSType" style="flex:0 0 110px;"><option>NH₃</option><option>Temperature</option><option>Humidity</option><option>Fan status</option></select>
+        <button class="btn btn-ghost btn-sm" onclick="addSensor()">Add</button>
+      </div>
+      <div class="wiz-actions"><button class="btn btn-ghost btn-sm" onclick="goWiz(2)">← Back</button><button class="btn btn-primary" onclick="goWiz(4)">Done →</button></div>
+    </div>
+  </div>
+  <div id="wz4" class="wizard-panel">
+    <div class="wiz-card">
+      <div class="wiz-title">Step 4 — Verify live data</div>
+      <div class="wiz-desc">Power on the Gateway. The first reading should arrive within 2 minutes. The indicator below updates automatically.</div>
+      <div class="test-reading-box">
+        <div class="test-ppm" id="testPpm">—</div>
+        <div class="test-ts" id="testTs">Waiting for first reading…</div>
+        <div style="margin-top:.65rem;"><span id="testBadge" class="badge b-empty">No data yet</span></div>
+      </div>
+      <div class="info-box" style="font-size:.68rem;">Test via API: <code style="font-family:var(--mono);">POST /api/v1/ingest {"device_id":"GW-SCAN-005-S01","ammonia_ppm":8.4}</code></div>
+      <div class="wiz-actions">
+        <button class="btn btn-ghost btn-sm" onclick="goWiz(3)">← Back</button>
+        <button class="btn btn-primary" onclick="simReading()">Simulate test reading</button>
+        <button class="btn btn-ghost btn-sm" id="testNext" style="display:none" onclick="goWiz(5)">All good → finish</button>
+      </div>
+    </div>
+  </div>
+  <div id="wz5" class="wizard-panel">
+    <div class="success-card" style="margin:0 auto">
+      <div class="success-icon">✅</div>
+      <div class="success-title">House 5 is live</div>
+      <div class="success-desc">Gateway GW-SCAN-005 is transmitting. NH₃ alerts active at 15 ppm warning and 25 ppm danger thresholds. House 5 will appear on your farm dashboard.</div>
+      <div style="display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="go('dashboard')">Go to dashboard</button>
+        <button class="btn btn-ghost btn-sm" onclick="goWiz(1)">Commission another house</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══ MOBILE BOTTOM NAV ═══ -->
+<nav class="mobile-nav-bottom" id="mobileBottomNav">
+  <button class="mob-nav-btn active" id="mb-farm" onclick="go('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Farm</button>
+  <button class="mob-nav-btn" id="mb-house" onclick="go('house')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Houses</button>
+  <button class="mob-nav-btn" id="mb-alerts" onclick="go('alerts')" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span style="position:absolute;top:3px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red);"></span>Alerts</button>
+  <button class="mob-nav-btn" id="mb-log" onclick="go('log')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>Log</button>
+  <button class="mob-nav-btn" id="mb-more" onclick="go('licence')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>More</button>
+</nav>
+
+</div><!-- end mobile-chrome -->
+
+<div class="screen-pill" id="screenPill">Screen 1 of 7 — Farm Dashboard</div>
+<div class="mobile-mode-label" id="mobileLbl" style="display:none">📱 375px · iPhone 14 simulation — tap nav below</div>
+
+<script>
+/* ── ROUTING ── */
+const SCREENS={
+  dashboard:{s:'s-dashboard',nl:'nl-farm',  mb:'mb-farm',  p:'1/7 — Farm Dashboard'},
+  house:    {s:'s-house',    nl:'nl-house', mb:'mb-house', p:'2/7 — House Detail'},
+  alerts:   {s:'s-alerts',   nl:'nl-alerts',mb:'mb-alerts',p:'3/7 — Alerts'},
+  log:      {s:'s-log',      nl:'nl-log',   mb:'mb-log',   p:'4/7 — Farm Log'},
+  licence:  {s:'s-licence',  nl:'nl-licence',mb:'mb-more', p:'5/7 — Licence'},
+  aer:      {s:'s-aer',      nl:'nl-licence',mb:'mb-more', p:'6/7 — AER Draft'},
+  setup:    {s:'s-setup',    nl:'nl-setup', mb:'mb-more',  p:'7/7 — Commission'},
+};
+const PROTOS=['dashboard','house','alerts','log','licence','aer','setup'];
+
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+  document.querySelectorAll('.mob-nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.proto-btn').forEach(b=>b.classList.remove('active'));
+  const sc=SCREENS[name];
+  document.getElementById(sc.s).classList.add('active');
+  document.getElementById(sc.nl).classList.add('active');
+  document.getElementById(sc.mb).classList.add('active');
+  document.querySelectorAll('.proto-btn')[PROTOS.indexOf(name)].classList.add('active');
+  document.getElementById('screenPill').textContent='Screen '+sc.p;
+  const mc=document.getElementById('mobileChrome');
+  if(document.body.classList.contains('mobile-mode')){
+    mc.querySelector('.main').scrollTo(0,0);
+  } else { window.scrollTo(0,0); }
+}
+
+/* ── MOBILE TOGGLE ── */
+function toggleMobile(){
+  const t=document.getElementById('mobileToggle');
+  const lbl=document.getElementById('mobileLbl');
+  const pill=document.getElementById('screenPill');
+  document.body.classList.toggle('mobile-mode');
+  const on=document.body.classList.contains('mobile-mode');
+  t.classList.toggle('on',on);
+  lbl.style.display=on?'block':'none';
+  pill.style.display=on?'none':'block';
+}
+
+/* ── SHARED LITTER STATE ── */
+const LITTER_STATE={
+  'House 1':{cond:'Dry',    days:2, status:'ok'},
+  'House 2':{cond:'Due',    days:8, status:'overdue'},
+  'House 3':{cond:'Moderate',days:2,status:'warn'},
+  'House 4':{cond:'Empty',  days:0, status:'empty'},
+};
+const HOUSE_IDS={'House 1':'h1','House 2':'h2','House 3':'h3','House 4':'h4'};
+
+function applyLitterState(house, cond){
+  const hid=HOUSE_IDS[house]; if(!hid||hid==='h4')return;
+  LITTER_STATE[house]={cond, days:0, status: cond==='Wet'?'warn': cond==='Moderate'?'warn':'ok'};
+  // Dashboard house card litter row
+  const card=document.getElementById('litter-'+hid);
+  if(card){
+    card.textContent=cond+' · just now';
+    card.className='hc-val '+(cond==='Dry'?'ok':cond==='Wet'?'off':'warn');
+  }
+  // Screen 4 litter overview status
+  const lov=document.getElementById('lov-'+hid);
+  if(lov){lov.textContent='✓ Just logged';lov.className='lh-status ok';}
+  const llast=document.getElementById('llast-'+hid);
+  if(llast){llast.textContent='Last log: just now — '+cond;llast.removeAttribute('style');}
+  // Remove the highlight row from overview if it was h2
+  if(hid==='h2'){
+    const row=llast&&llast.closest('.litter-house-row');
+    if(row){row.style.background='';row.style.borderRadius='';row.style.padding='';}
+  }
+}
+
+/* ── LITTER BUTTONS (dashboard) ── */
+let quickLitterChoice='dry';
+function selLb(el,t){
+  document.querySelectorAll('#quickLb .lb').forEach(b=>b.className='lb');
+  el.className='lb s-'+t;
+  quickLitterChoice=t;
+}
+function saveQuickLog(){
+  const house=document.getElementById('quickHouseSelect').value;
+  const condMap={dry:'Dry',mod:'Moderate',wet:'Wet'};
+  const cond=condMap[quickLitterChoice]||'Dry';
+  applyLitterState(house, cond);
+  clearActionRow(house);
+  // Also sync Screen 4 litter form selector
+  const s4sel=document.getElementById('litterHouseSelect');
+  if(s4sel) s4sel.value=house;
+  const ok=document.getElementById('manualLogOk');
+  ok.style.display='block';ok.textContent='✓ Saved — '+house+' litter: '+cond;
+  setTimeout(()=>ok.style.display='none',3000);
+}
+
+/* ── ALERT ACKNOWLEDGE ── */
+function ackAlert(btn){
+  const card=btn.closest('.alert-card');
+  card.querySelector('.badge').className='badge b-ok';
+  card.querySelector('.badge').textContent='Acknowledged';
+  card.classList.remove('ac-active');card.classList.add('ac-ack');
+  btn.remove();
+  document.getElementById('alertBanner').style.display='none';
+  document.getElementById('bellBadge').style.display='none';
+}
+
+/* ── TREND CHART ── */
+function buildChart(range){
+  const el=document.getElementById('trendChart');
+  if(!el)return;
+  el.innerHTML='';
+  const n=range==='24h'?48:range==='7d'?56:42;
+  const base=range==='batch'?9:10;
+  ['40%','65%'].forEach(bot=>{
+    const l=document.createElement('div');
+    l.style.cssText=`position:absolute;left:0;right:0;bottom:${bot};border-top:1px dashed ${bot==='40%'?'var(--amber)':'var(--red)'};opacity:.5;`;
+    el.appendChild(l);
+  });
+  for(let i=0;i<n;i++){
+    const ppm=base+Math.random()*7+(i>n*.72?5:0);
+    const pct=Math.min(100,(ppm/30)*100);
+    const b=document.createElement('div');
+    b.style.cssText=`flex:1;min-width:2px;border-radius:2px 2px 0 0;height:${pct}%;background:${ppm>=25?'var(--red)':ppm>=15?'var(--amber)':'var(--acc)'};`;
+    b.title=ppm.toFixed(1)+' ppm';
+    el.appendChild(b);
+  }
+}
+buildChart('24h');
+
+function setRange(el,r){
+  document.querySelectorAll('.rt').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  buildChart(r);
+}
+
+/* ── LOG TABS ── */
+function setLogTab(el,panel){
+  document.querySelectorAll('.log-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.log-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('log-'+panel).classList.add('active');
+}
+function setLogHouse(h){
+  go('log');
+  document.getElementById('litterHouseSelect').value=h;
+}
+function goLogNow(house){
+  go('log');
+  const sel=document.getElementById('litterHouseSelect');
+  if(sel) sel.value=house;
+  // scroll to the form
+  setTimeout(()=>{ const fc=document.querySelector('.form-card'); if(fc) fc.scrollIntoView({behavior:'smooth',block:'start'}); },150);
+}
+function dismissLogDue(){
+  const b=document.getElementById('logDueBanner');
+  if(b) b.style.display='none';
+}
+function clearActionRow(house){
+  // Remove from actions required panel
+  const ar=document.getElementById('ar-'+house.replace(' ',''));
+  if(ar) ar.style.transition='opacity .4s', ar.style.opacity='0', setTimeout(()=>ar.remove(), 400);
+  // Hide log-due banner if it references this house
+  const bd=document.getElementById('logDueBanner');
+  if(bd && bd.querySelector('strong') && bd.querySelector('strong').textContent.includes(house)){
+    bd.style.display='none';
+  }
+  // Hide actions required section if now empty
+  setTimeout(()=>{
+    const rows=document.getElementById('actionRows');
+    const sect=document.getElementById('actionsRequired');
+    if(rows && sect && rows.children.length===0) sect.style.display='none';
+  },500);
+  // Update bell badge
+  const badge=document.getElementById('bellBadge');
+  if(badge){
+    let n=parseInt(badge.textContent)||0;
+    if(n>1) badge.textContent=n-1;
+    else badge.style.display='none';
+  }
+  // Resolve the log alert card on Screen 3
+  const lc=document.getElementById('logAlertCard');
+  if(lc){
+    lc.querySelector('.badge').className='badge b-ok';
+    lc.querySelector('.badge').textContent='Resolved';
+    lc.classList.add('ac-res');
+    lc.querySelector('.ac-sev').className='ac-sev r';
+    const foot=lc.querySelector('.ac-foot');
+    if(foot){ const btn=foot.querySelector('button'); if(btn) btn.remove(); }
+  }
+  // Update active count badge on screen 3 filter
+  const activeBtn=document.querySelector('#s-alerts .btn-ghost');
+  if(activeBtn && activeBtn.textContent.includes('Active')){
+    activeBtn.textContent='Active (1)';
+  }
+}
+
+/* ── LITTER BIG BUTTONS ── */
+let s4LitterChoice='Dry';
+function selBig(el){
+  document.querySelectorAll('.lbig').forEach(b=>{b.className='lbig';});
+  const lbl=el.querySelector('.lbig-lbl').textContent;
+  const lcl=lbl.toLowerCase();
+  if(lcl==='dry')el.classList.add('sd');
+  else if(lcl==='moderate')el.classList.add('sm');
+  else el.classList.add('sw');
+  s4LitterChoice=lbl;
+}
+function syncS4LitterSave(btn){
+  const house=document.getElementById('litterHouseSelect').value;
+  applyLitterState(house, s4LitterChoice);
+  // Sync dashboard quick-log house selector
+  const qs=document.getElementById('quickHouseSelect');
+  if(qs) qs.value=house;
+  clearActionRow(house);
+  btn.textContent='✓ Saved — '+house+': '+s4LitterChoice;
+  btn.style.background='var(--green)';
+  setTimeout(()=>{btn.textContent='Save litter entry';btn.style.background='';},3000);
+}
+
+/* ── LICENCE UPLOAD SIMULATION ── */
+function simulateLicenceUpload(){
+  const zone=document.getElementById('uploadZone');
+  zone.innerHTML='<div class="upload-icon">⟳</div><div class="upload-title" style="color:var(--purple)">AI reading licence… extracting conditions…</div>';
+  setTimeout(()=>{
+    document.getElementById('licenceUploadView').style.display='none';
+    document.getElementById('licenceExtractedView').style.display='block';
+  },2200);
+}
+
+/* ── WIZARD ── */
+function goWiz(step){
+  document.querySelectorAll('.wizard-panel').forEach(p=>p.classList.remove('active'));
+  const p=document.getElementById('wz'+step);
+  if(p)p.classList.add('active');
+  document.querySelectorAll('.ws').forEach((ws,i)=>{
+    ws.classList.remove('done','active');
+    const c=ws.querySelector('.ws-c');
+    if(i+1<step){ws.classList.add('done');c.textContent='✓';}
+    else if(i+1===step){ws.classList.add('active');c.textContent=i+1;}
+    else{c.textContent=i+1;}
+  });
+}
+function addSensor(){
+  const id=document.getElementById('newSId').value.trim();
+  const type=document.getElementById('newSType').value;
+  if(!id)return;
+  const list=document.getElementById('sensorList');
+  const row=document.createElement('div');
+  row.className='sensor-row';
+  row.innerHTML=`<span class="badge b-ok">${type}</span><span style="font-family:var(--mono);font-size:.72rem;flex:1">${id}</span><span style="font-size:.62rem;color:var(--green)">Registered ✓</span>`;
+  list.appendChild(row);
+  document.getElementById('newSId').value='';
+}
+function simReading(){
+  const ppm=(8+Math.random()*3).toFixed(1);
+  document.getElementById('testPpm').textContent=ppm;
+  document.getElementById('testTs').textContent='Received just now · '+new Date().toLocaleTimeString();
+  const b=document.getElementById('testBadge');
+  b.className='badge b-ok';b.textContent='✓ Data flowing';
+  document.getElementById('testNext').style.display='inline-flex';
+}
+</script>
+</body>
+</html>
